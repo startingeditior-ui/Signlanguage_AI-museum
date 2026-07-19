@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #FBF7F0;
+  --color-plum: #3A2E39;
+  --color-coral: #FF6B6B;
+  --color-teal: #2EC4B6;
+  --color-sunflower: #FFC145;
+  --color-periwinkle: #8E7CFF;
+  --color-mint: #6BCB77;
+
+  --color-primary: #8E7CFF;
+  --color-primary-light: #A594FF;
+  --color-primary-dark: #7B68EE;
+  --color-accent: #2EC4B6;
+  --color-accent-light: #5DD9CE;
+  --color-success: #6BCB77;
+  --color-warning: #FFC145;
+  --color-danger: #FF6B6B;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ivory);
+  color: var(--color-plum);
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(142, 124, 255, 0.25); }
+  50% { box-shadow: 0 0 40px rgba(142, 124, 255, 0.45); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.shadow-warm {
+  box-shadow: 0 4px 24px rgba(58, 46, 57, 0.07);
+}
+
+.shadow-warm-lg {
+  box-shadow: 0 8px 32px rgba(58, 46, 57, 0.1);
+}

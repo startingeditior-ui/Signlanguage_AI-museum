@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+*.egg
+dist/
+build/
+
+# ML / Training artifacts
+ml/venv/
+ml/data/*.h5
+ml/data/*.keras
+ml/data/asl_dataset/
+ml/__pycache__/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build output
+web/dist/
+web/dist-ssr/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.lnk
+
+# IDEs
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Misc
+*.local
+*.log
+nul
+
+# Large generated model weights (re-exportable)
+# Uncomment below if you don't want to track the TF.js model
+# web/public/model/*.bin

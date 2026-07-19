@@ -1,0 +1,28 @@
+# Sign Language Interpreter — ML Pipeline Dependencies
+# Python 3.10 | Windows compatible
+
+# Hand landmark detection (data collection)
+mediapipe>=0.10.9,<0.11
+
+# Webcam capture and image processing (data collection)
+opencv-python>=4.9,<5
+
+# Numerical operations
+numpy>=1.24,<2
+
+# Data loading and manipulation (training)
+pandas>=2.1,<3
+
+# Machine learning — model training, evaluation, label encoding
+scikit-learn>=1.3,<2
+
+# Deep learning — Keras model for sign classification
+tensorflow>=2.15,<2.17
+
+# HDF5 model file support (required by TensorFlow for .h5 saves)
+h5py>=3.10,<4
+
+# NOTE: tensorflowjs is installed SEPARATELY after training:
+#   pip install tensorflowjs==4.22.0 --no-deps
+# This avoids uvloop/orbax/flax dependency conflicts on Windows.
+# You only need it for the one-time model conversion step.

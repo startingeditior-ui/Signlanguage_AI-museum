@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign Language Data Collector</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  h1 { font-size: 22px; margin-bottom: 16px; color: #8e7cff; }
+  .container { display: flex; gap: 24px; max-width: 1100px; width: 100%; flex-wrap: wrap; justify-content: center; }
+  .video-wrap { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid #2ec4b6; flex-shrink: 0; }
+  video { display: block; width: 640px; height: 480px; object-fit: cover; transform: scaleX(-1); }
+  canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: scaleX(-1); pointer-events: none; }
+  .panel { flex: 1; min-width: 280px; max-width: 360px; }
+  .status { background: #16213e; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #2ec4b6; }
+  .status h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8e7cff; margin-bottom: 8px; }
+  .current-label { font-size: 48px; font-weight: bold; color: #fff; text-align: center; padding: 8px 0; }
+  .detected { font-size: 13px; color: #2ec4b6; text-align: center; margin-bottom: 4px; }
+  .counts { background: #16213e; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #333; }
+  .counts h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8e7cff; margin-bottom: 10px; }
+  .count-row { display: flex; align-items: center; padding: 4px 0; font-size: 14px; }
+  .count-row .label-key { width: 28px; color: #888; font-size: 12px; }
+  .count-row .label-name { width: 28px; font-weight: bold; }
+  .count-row .label-bar { flex: 1; height: 8px; background: #222; border-radius: 4px; margin: 0 8px; overflow: hidden; }
+  .count-row .label-fill { height: 100%; border-radius: 4px; transition: width 0.2s; }
+  .count-row .label-count { width: 32px; text-align: right; font-size: 13px; }
+  .count-row.active .label-name { color: #2ec4b6; }
+  .controls { background: #16213e; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #333; }
+  .controls h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8e7cff; margin-bottom: 10px; }
+  .controls p { font-size: 13px; color: #aaa; line-height: 1.6; }
+  .controls kbd { background: #333; border-radius: 4px; padding: 1px 6px; font-size: 12px; border: 1px solid #555; }
+  .btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-download { background: linear-gradient(135deg, #8e7cff, #2ec4b6); color: #fff; margin-top: 8px; }
+  .btn-download:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-download:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .flash { animation: flashGreen 0.3s; }
+  @keyframes flashGreen { 0% { background: rgba(46,196,182,0.3); } 100% { background: transparent; } }
+  .error { color: #ff6b6b; text-align: center; padding: 40px; font-size: 16px; }
+  #loading { text-align: center; padding: 60px 20px; font-size: 16px; color: #888; }
+  .hand-status { text-align: center; padding: 6px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 500; }
+  .hand-detected { background: rgba(46,196,182,0.15); color: #2ec4b6; }
+  .hand-lost { background: rgba(255,107,107,0.15); color: #ff6b6b; }
+</style>
+</head>
+<body>
+<h1>Sign Language Data Collector</h1>
+<div id="loading">Loading MediaPipe hand tracking model...</div>
+<div class="container" id="app" style="display:none">
+  <div class="video-wrap">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="overlay"></canvas>
+  </div>
+  <div class="panel">
+    <div class="status">
+      <h3>Current Sign</h3>
+      <div class="current-label" id="currentLabel">A</div>
+      <div class="hand-status hand-lost" id="handStatus">No hand detected</div>
+    </div>
+    <div class="counts" id="countsPanel"></div>
+    <div class="controls">
+      <h3>How to Use</h3>
+      <p>
+        Press <kbd>1</kbd>-<kbd>0</kbd> to select a sign.<br>
+        Hold the sign in front of camera.<br>
+        Press <kbd>S</kbd> or <kbd>Space</kbd> to save a sample.<br>
+        Aim for 50+ samples per sign.<br>
+      </p>
+    </div>
+    <button class="btn btn-download" id="downloadBtn" disabled>Download CSV (0 samples)</button>
+  </div>
+</div>
+
+<script type="module">
+const VISION_VERSION = "0.10.18";
+const WASM_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}/wasm`;
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task";
+
+const LABELS = ["A","B","C","D","I","L","O","V","W","Y"];
+const KEY_MAP = {"1":"A","2":"B","3":"C","4":"D","5":"I","6":"L","7":"O","8":"V","9":"W","0":"Y"};
+const LANDMARK_COUNT = 21;
+const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+let handLandmarker = null;
+let currentLabel = "A";
+let allSamples = [];
+let counts = {};
+LABELS.forEach(l => counts[l] = 0);
+
+const video = document.getElementById("video");
+const overlay = document.getElementById("overlay");
+const ctx = overlay.getContext("2d");
+const loadingEl = document.getElementById("loading");
+const appEl = document.getElementById("app");
+const currentLabelEl = document.getElementById("currentLabel");
+const handStatusEl = document.getElementById("handStatus");
+const countsPanel = document.getElementById("countsPanel");
+const downloadBtn = document.getElementById("downloadBtn");
+
+function setStatus(msg, type) {
+  handStatusEl.textContent = msg;
+  handStatusEl.className = "hand-status " + (type === "ok" ? "hand-detected" : "hand-lost");
+}
+
+function normalizeLandmarks(landmarks) {
+  const pts = [];
+  for (let i = 0; i < LANDMARK_COUNT; i++) {
+    pts.push([landmarks[i*3], landmarks[i*3+1], landmarks[i*3+2]]);
+  }
+  const wrist = pts[0];
+  const centered = pts.map(p => [p[0]-wrist[0], p[1]-wrist[1], p[2]-wrist[2]]);
+  let maxDist = 0;
+  for (const p of centered) {
+    const d = Math.sqrt(p[0]*p[0] + p[1]*p[1] + p[2]*p[2]);
+    if (d > maxDist) maxDist = d;
+  }
+  if (maxDist < 1e-6) return landmarks;
+  const result = [];
+  for (const p of centered) {
+    result.push(p[0]/maxDist, p[1]/maxDist, p[2]/maxDist);
+  }
+  return result;
+}
+
+function renderCounts() {
+  let html = '<h3>Samples per Sign</h3>';
+  for (let i = 0; i < LABELS.length; i++) {
+    const l = LABELS[i];
+    const c = counts[l];
+    const pct = Math.min(c / 50 * 100, 100);
+    const color = c >= 50 ? "#2ec4b6" : c >= 20 ? "#f0a500" : "#ff6b6b";
+    const active = l === currentLabel ? "active" : "";
+    html += `<div class="count-row ${active}">
+      <span class="label-key">${i < 9 ? i+1 : 0}</span>
+      <span class="label-name">${l}</span>
+      <div class="label-bar"><div class="label-fill" style="width:${pct}%;background:${color}"></div></div>
+      <span class="label-count" style="color:${color}">${c}</span>
+    </div>`;
+  }
+  countsPanel.innerHTML = html;
+  const total = allSamples.length;
+  downloadBtn.disabled = total === 0;
+  downloadBtn.textContent = `Download CSV (${total} samples)`;
+}
+
+function drawLandmarks(landmarks) {
+  const w = overlay.width;
+  const h = overlay.height;
+  ctx.clearRect(0, 0, w, h);
+  if (!landmarks || landmarks.length === 0) {
+    setStatus("No hand detected", "none");
+    return;
+  }
+  setStatus("Hand detected", "ok");
+
+  ctx.strokeStyle = "#2ec4b6";
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = "round";
+  for (const [s, e] of HAND_CONNECTIONS) {
+    const a = landmarks[s], b = landmarks[e];
+    ctx.beginPath();
+    ctx.moveTo(a.x * w, a.y * h);
+    ctx.lineTo(b.x * w, b.y * h);
+    ctx.stroke();
+  }
+  for (let i = 0; i < landmarks.length; i++) {
+    const lm = landmarks[i];
+    const isTip = [4,8,12,16,20].includes(i);
+    ctx.beginPath();
+    ctx.arc(lm.x * w, lm.y * h, isTip ? 6 : 3, 0, Math.PI * 2);
+    ctx.fillStyle = isTip ? "#8e7cff" : "#2ec4b6";
+    ctx.fill();
+    if (isTip) {
+      ctx.beginPath();
+      ctx.arc(lm.x * w, lm.y * h, 10, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(142,124,255,0.35)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+}
+
+let lastLandmarks = null;
+
+function processFrame() {
+  if (!video || video.readyState < 2 || !handLandmarker) {
+    requestAnimationFrame(processFrame);
+    return;
+  }
+  try {
+    const results = handLandmarker.detectForVideo(video, performance.now());
+    const landmarks = results.landmarks && results.landmarks.length > 0 ? results.landmarks[0] : null;
+    lastLandmarks = landmarks;
+    drawLandmarks(landmarks);
+  } catch (e) {
+    console.warn("detectForVideo error:", e);
+  }
+  requestAnimationFrame(processFrame);
+}
+
+document.addEventListener("keydown", (e) => {
+  const key = e.key;
+  if (key in KEY_MAP) {
+    currentLabel = KEY_MAP[key];
+    currentLabelEl.textContent = currentLabel;
+    renderCounts();
+    return;
+  }
+  if (key === "s" || key === "S" || key === " ") {
+    e.preventDefault();
+    if (!lastLandmarks) {
+      setStatus("No hand detected - sample NOT saved", "none");
+      return;
+    }
+    const raw = [];
+    for (const lm of lastLandmarks) {
+      raw.push(lm.x, lm.y, lm.z);
+    }
+    const normalized = normalizeLandmarks(raw);
+    allSamples.push({ landmarks: normalized, label: currentLabel });
+    counts[currentLabel] = (counts[currentLabel] || 0) + 1;
+    renderCounts();
+
+    currentLabelEl.classList.remove("flash");
+    void currentLabelEl.offsetWidth;
+    currentLabelEl.classList.add("flash");
+    return;
+  }
+});
+
+downloadBtn.addEventListener("click", () => {
+  if (allSamples.length === 0) return;
+  let csv = "";
+  for (const s of allSamples) {
+    csv += s.landmarks.join(",") + "," + s.label + "\n";
+  }
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "landmarks.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+async function init() {
+  try {
+    loadingEl.textContent = "Requesting camera access...";
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 640, height: 480, facingMode: "user" }
+    });
+    video.srcObject = stream;
+    await video.play();
+
+    overlay.width = video.videoWidth || 640;
+    overlay.height = video.videoHeight || 480;
+
+    loadingEl.textContent = "Loading hand tracking model (first time downloads ~5MB)...";
+
+    const { HandLandmarker, FilesetResolver } = await import(
+      `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}/vision_bundle.mjs`
+    );
+
+    const vision = await FilesetResolver.forVisionTasks(WASM_CDN);
+    console.log("WASM loaded, creating hand landmarker...");
+
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: MODEL_URL,
+        delegate: "GPU",
+      },
+      runningMode: "VIDEO",
+      numHands: 1,
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.5,
+      minTrackingConfidence: 0.3,
+    });
+
+    console.log("Hand landmarker ready!");
+    loadingEl.style.display = "none";
+    appEl.style.display = "flex";
+    renderCounts();
+    requestAnimationFrame(processFrame);
+  } catch (err) {
+    console.error("Init failed:", err);
+    loadingEl.innerHTML = `<div class="error">
+      <p>Failed to initialize: ${err.message}</p>
+      <p style="margin-top:12px;font-size:13px;color:#888">Check the browser console (F12) for details.</p>
+      <p style="margin-top:8px;font-size:13px;color:#888">Make sure your camera is accessible and not in use by another app.</p>
+    </div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
