@@ -61,9 +61,12 @@ def load_data():
 def build_model(input_dim, num_classes):
     model = keras.Sequential([
         keras.layers.Input(shape=(input_dim,)),
-        keras.layers.Dense(256, activation="relu"),
+        keras.layers.Dense(512, activation="relu"),
         keras.layers.BatchNormalization(),
         keras.layers.Dropout(0.4),
+        keras.layers.Dense(256, activation="relu"),
+        keras.layers.BatchNormalization(),
+        keras.layers.Dropout(0.3),
         keras.layers.Dense(128, activation="relu"),
         keras.layers.BatchNormalization(),
         keras.layers.Dropout(0.3),
@@ -116,12 +119,12 @@ def main():
     print("\nTraining...")
     model.fit(
         X_train, y_train,
-        epochs=80,
+        epochs=120,
         batch_size=16,
         validation_split=0.15,
         class_weight=class_weight_dict,
         callbacks=[
-            keras.callbacks.EarlyStopping(patience=15, restore_best_weights=True),
+            keras.callbacks.EarlyStopping(patience=20, restore_best_weights=True),
         ],
     )
 

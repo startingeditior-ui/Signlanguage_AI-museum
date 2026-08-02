@@ -1,0 +1,110 @@
+{
+  "project_id": "sign_language_interpreter",
+
+  "official_name": "Sign Language Interpreter",
+
+  "short_name": "Sign Interpreter",
+
+  "zone": {
+    "number": "5",
+    "name": "AI Museum"
+  },
+
+  "purpose": "Demonstrates real-time AI-powered American Sign Language recognition entirely in the browser, showing visitors how machine learning can bridge communication gaps.",
+
+  "what_it_does": "Recognizes 10 ASL hand signs from a webcam feed in real time, displays the corresponding letter on screen, and optionally speaks it aloud.",
+
+  "how_it_works": {
+    "inputs": [
+      "Live webcam video feed",
+      "Hand gesture from visitor",
+      "User mode selection",
+      "Browser camera permission"
+    ],
+
+    "processing": "MediaPipe AI detects the hand and extracts 21 landmark points. A TensorFlow.js neural network classifies the landmark pattern into one of 10 trained ASL letters using an 8-frame smoothing window.",
+
+    "outputs": [
+      "Recognized letter on screen",
+      "Confidence percentage display",
+      "Spoken letter via text-to-speech",
+      "Sentence building in interpret mode",
+      "Score tracking in learn mode"
+    ]
+  },
+
+  "visitor_interaction": {
+    "how_visitor_starts": "Click the Start Experience button on the welcome screen and allow camera access when the browser prompts.",
+
+    "visitor_actions": [
+      "Allow camera access when browser requests permission",
+      "Choose between Interpret mode or Learn mode using the toggle",
+      "Hold up hand and form one of the 10 ASL letter shapes",
+      "Hold the sign steady for about half a second for recognition",
+      "In Interpret mode, build a sentence letter by letter",
+      "In Learn mode, follow prompts to practice each sign"
+    ],
+
+    "system_response": [
+      "Displays detected hand skeleton overlay on camera feed",
+      "Shows recognized letter with confidence percentage",
+      "Commits letter to sentence after 500ms hold",
+      "Speaks recognized letters or full sentence aloud",
+      "Provides correct or wrong feedback in Learn mode",
+      "Cycles through all 10 signs for practice in Learn mode"
+    ],
+
+    "completion": "The interaction has no fixed end. Visitors can stop anytime by closing the tab or switching modes to try a different experience."
+  },
+
+  "visible_features": [
+    "Live camera feed with hand skeleton overlay",
+    "Large letter display card with glow animation",
+    "Confidence meter with color gradient",
+    "Interpret and Learn mode toggle switch",
+    "Welcome screen with project branding",
+    "How It Works five-step pipeline explanation",
+    "English and Tamil language toggle",
+    "Idle attract mode with ASL facts"
+  ],
+
+  "aliases": [
+    "Hand sign detector",
+    "ASL interpreter",
+    "Sign language AI",
+    "Hand gesture reader",
+    "Fingerspelling tool",
+    "AI sign recognizer"
+  ],
+
+  "visitor_phrases": [
+    "The camera reads my hand signs",
+    "It translates my hand gestures into letters",
+    "I can build sentences by signing letters",
+    "It teaches me how to form ASL signs",
+    "The AI recognizes sign language in real time",
+    "I held up my hand and it showed a letter",
+    "There are ten signs it can recognize",
+    "I can practice signing each letter of the alphabet"
+  ],
+
+  "keywords": [
+    "American Sign Language",
+    "ASL fingerspelling",
+    "hand tracking",
+    "MediaPipe AI",
+    "TensorFlow.js",
+    "webcam gesture recognition",
+    "real-time classification",
+    "neural network",
+    "hand landmark detection",
+    "in-browser machine learning",
+    "sign language letters",
+    "camera hand skeleton",
+    "letter recognition AI",
+    "interactive learning station",
+    "gesture to text"
+  ],
+
+  "confusable_with": []
+}

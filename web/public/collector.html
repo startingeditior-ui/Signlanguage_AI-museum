@@ -3,71 +3,178 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sign Language Data Collector</title>
+<title>ASL Data Collector</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-  h1 { font-size: 22px; margin-bottom: 16px; color: #8e7cff; }
-  .container { display: flex; gap: 24px; max-width: 1100px; width: 100%; flex-wrap: wrap; justify-content: center; }
-  .video-wrap { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid #2ec4b6; flex-shrink: 0; }
-  video { display: block; width: 640px; height: 480px; object-fit: cover; transform: scaleX(-1); }
-  canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: scaleX(-1); pointer-events: none; }
-  .panel { flex: 1; min-width: 280px; max-width: 360px; }
-  .status { background: #16213e; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #2ec4b6; }
-  .status h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8e7cff; margin-bottom: 8px; }
-  .current-label { font-size: 48px; font-weight: bold; color: #fff; text-align: center; padding: 8px 0; }
-  .detected { font-size: 13px; color: #2ec4b6; text-align: center; margin-bottom: 4px; }
-  .counts { background: #16213e; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #333; }
-  .counts h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8e7cff; margin-bottom: 10px; }
-  .count-row { display: flex; align-items: center; padding: 4px 0; font-size: 14px; }
-  .count-row .label-key { width: 28px; color: #888; font-size: 12px; }
-  .count-row .label-name { width: 28px; font-weight: bold; }
-  .count-row .label-bar { flex: 1; height: 8px; background: #222; border-radius: 4px; margin: 0 8px; overflow: hidden; }
-  .count-row .label-fill { height: 100%; border-radius: 4px; transition: width 0.2s; }
-  .count-row .label-count { width: 32px; text-align: right; font-size: 13px; }
-  .count-row.active .label-name { color: #2ec4b6; }
-  .controls { background: #16213e; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #333; }
-  .controls h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8e7cff; margin-bottom: 10px; }
-  .controls p { font-size: 13px; color: #aaa; line-height: 1.6; }
-  .controls kbd { background: #333; border-radius: 4px; padding: 1px 6px; font-size: 12px; border: 1px solid #555; }
-  .btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-  .btn-download { background: linear-gradient(135deg, #8e7cff, #2ec4b6); color: #fff; margin-top: 8px; }
-  .btn-download:hover { opacity: 0.9; transform: translateY(-1px); }
-  .btn-download:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-  .flash { animation: flashGreen 0.3s; }
-  @keyframes flashGreen { 0% { background: rgba(46,196,182,0.3); } 100% { background: transparent; } }
-  .error { color: #ff6b6b; text-align: center; padding: 40px; font-size: 16px; }
-  #loading { text-align: center; padding: 60px 20px; font-size: 16px; color: #888; }
-  .hand-status { text-align: center; padding: 6px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 500; }
-  .hand-detected { background: rgba(46,196,182,0.15); color: #2ec4b6; }
-  .hand-lost { background: rgba(255,107,107,0.15); color: #ff6b6b; }
+:root {
+  --bg: #0f0f1a; --surface: #161625; --surface2: #1c1c30; --border: #2a2a40;
+  --text: #e0e0e8; --text2: #9090a8; --text3: #606078;
+  --teal: #2ec4b6; --plum: #8e7cff; --coral: #ff6b6b; --sunflower: #f0a500;
+  --mint: #4ade80; --periwinkle: #818cf8;
+  --radius: 12px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+.header { padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--surface); }
+.header h1 { font-size: 18px; font-weight: 700; color: var(--plum); }
+.header-stats { display: flex; gap: 16px; align-items: center; font-size: 13px; color: var(--text2); }
+.header-stats .num { font-weight: 700; font-size: 15px; }
+.header-stats .num.teal { color: var(--teal); }
+
+.main { display: flex; height: calc(100vh - 53px); overflow: hidden; }
+
+.video-section { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 12px; }
+.video-wrap { position: relative; border-radius: var(--radius); overflow: hidden; border: 2px solid var(--border); background: #000; }
+.video-wrap.hand-active { border-color: var(--teal); box-shadow: 0 0 20px rgba(46,196,182,0.15); }
+video { display: block; width: 640px; height: 480px; object-fit: cover; transform: scaleX(-1); }
+canvas#overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: scaleX(-1); pointer-events: none; }
+.video-bar { display: flex; gap: 8px; align-items: center; width: 100%; max-width: 640px; }
+.hand-badge { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.hand-badge.ok { background: rgba(46,196,182,0.12); color: var(--teal); }
+.hand-badge.none { background: rgba(255,107,107,0.1); color: var(--coral); }
+.hand-badge .dot { width: 7px; height: 7px; border-radius: 50%; }
+.hand-badge.ok .dot { background: var(--teal); animation: pulse 1.5s infinite; }
+.hand-badge.none .dot { background: var(--coral); }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.save-btn { flex: 1; padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s; background: var(--teal); color: #fff; }
+.save-btn:disabled { background: var(--surface2); color: var(--text3); cursor: not-allowed; }
+.save-btn:active:not(:disabled) { transform: scale(0.97); }
+.save-hint { font-size: 11px; color: var(--text3); flex-shrink: 0; }
+
+.right-panel { flex: 1; display: flex; flex-direction: column; border-left: 1px solid var(--border); overflow: hidden; min-width: 0; }
+
+.sign-display { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: flex-start; background: var(--surface); }
+.sign-svg-wrap { width: 100px; height: 100px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sign-svg-wrap svg { width: 80px; height: 80px; }
+.sign-info { flex: 1; min-width: 0; }
+.sign-info .label-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.sign-info .big-label { font-size: 32px; font-weight: 800; color: #fff; line-height: 1; }
+.sign-info .emoji { font-size: 20px; }
+.sign-info .how-to { font-size: 12px; color: var(--text2); line-height: 1.5; margin-top: 6px; }
+.sign-info .desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.sign-info .key-hint { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }
+.flash-ring { animation: flashRing 0.3s; }
+@keyframes flashRing { 0% { box-shadow: 0 0 0 3px var(--teal); } 100% { box-shadow: none; } }
+
+.auto-save-section { padding: 10px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--surface); }
+.auto-save-section label { font-size: 12px; font-weight: 600; color: var(--text2); display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+.auto-save-section input[type=checkbox] { accent-color: var(--teal); }
+.auto-save-section .rate-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text3); }
+.auto-save-section input[type=range] { width: 80px; accent-color: var(--plum); }
+.auto-save-section .auto-badge { padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.auto-save-section .auto-badge.on { background: rgba(46,196,182,0.15); color: var(--teal); }
+.auto-save-section .auto-badge.off { background: rgba(255,107,107,0.1); color: var(--text3); }
+
+.signs-grid { flex: 1; overflow-y: auto; padding: 12px 16px; }
+.signs-grid::-webkit-scrollbar { width: 6px; }
+.signs-grid::-webkit-scrollbar-track { background: transparent; }
+.signs-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.grid-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text3); margin-bottom: 8px; }
+.signs-grid-inner { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
+.sign-card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 4px 6px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; transition: all 0.15s; user-select: none; }
+.sign-card:hover { border-color: var(--plum); background: var(--surface2); }
+.sign-card.selected { border-color: var(--teal); background: rgba(46,196,182,0.08); box-shadow: 0 0 12px rgba(46,196,182,0.1); }
+.sign-card .sc-label { font-size: 16px; font-weight: 800; color: #fff; line-height: 1; }
+.sign-card .sc-count { font-size: 10px; font-weight: 600; margin-top: 2px; }
+.sign-card .sc-key { position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--text3); font-weight: 600; }
+.sign-card .sc-clear { position: absolute; top: 1px; right: 1px; width: 14px; height: 14px; border-radius: 50%; border: none; background: transparent; color: var(--text3); font-size: 10px; cursor: pointer; display: none; align-items: center; justify-content: center; line-height: 1; }
+.sign-card:hover .sc-clear.has-data { display: flex; }
+.sign-card .sc-clear:hover { background: rgba(255,107,107,0.2); color: var(--coral); }
+.sign-card .sc-bar { width: 100%; height: 3px; background: var(--surface2); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+.sign-card .sc-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+
+.bottom-bar { padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface); display: flex; gap: 8px; align-items: center; }
+.btn { padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-primary { background: linear-gradient(135deg, var(--plum), var(--teal)); color: #fff; }
+.btn-primary:hover:not(:disabled) { opacity: 0.9; }
+.btn-danger { background: rgba(255,107,107,0.12); color: var(--coral); }
+.btn-danger:hover:not(:disabled) { background: rgba(255,107,107,0.2); }
+.btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.btn-ghost:hover:not(:disabled) { border-color: var(--plum); color: var(--plum); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.bottom-bar .spacer { flex: 1; }
+.bottom-bar .file-label { position: relative; overflow: hidden; }
+.bottom-bar .file-label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; z-index: 999; pointer-events: none; animation: toastIn 0.2s; }
+.toast.saved { background: rgba(46,196,182,0.9); color: #fff; }
+.toast.nohand { background: rgba(255,107,107,0.9); color: #fff; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+#loading-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; gap: 16px; }
+#loading-screen h2 { font-size: 20px; color: var(--plum); }
+#loading-screen p { font-size: 14px; color: var(--text2); }
+#loading-screen .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--teal); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-msg { color: var(--coral); text-align: center; padding: 40px; font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 900px) {
+  .main { flex-direction: column; height: auto; }
+  .video-section { padding: 8px; }
+  video { width: 100%; height: auto; aspect-ratio: 4/3; }
+  .right-panel { border-left: none; border-top: 1px solid var(--border); max-height: 60vh; }
+}
 </style>
 </head>
 <body>
-<h1>Sign Language Data Collector</h1>
-<div id="loading">Loading MediaPipe hand tracking model...</div>
-<div class="container" id="app" style="display:none">
-  <div class="video-wrap">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="overlay"></canvas>
+
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <h2>ASL Data Collector</h2>
+  <p id="load-status">Initializing camera...</p>
+</div>
+
+<div id="app" style="display:none">
+  <div class="header">
+    <h1>ASL Data Collector</h1>
+    <div class="header-stats">
+      <span>Sessions: <span class="num" id="statSession">0</span></span>
+      <span>Total: <span class="num teal" id="statTotal">0</span></span>
+    </div>
   </div>
-  <div class="panel">
-    <div class="status">
-      <h3>Current Sign</h3>
-      <div class="current-label" id="currentLabel">A</div>
-      <div class="hand-status hand-lost" id="handStatus">No hand detected</div>
+  <div class="main">
+    <div class="video-section">
+      <div class="video-wrap" id="videoWrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div class="video-bar">
+        <div class="hand-badge none" id="handBadge"><span class="dot"></span><span id="handText">No hand</span></div>
+        <button class="save-btn" id="saveBtn" disabled>Save Sample</button>
+        <span class="save-hint">Space / S</span>
+      </div>
     </div>
-    <div class="counts" id="countsPanel"></div>
-    <div class="controls">
-      <h3>How to Use</h3>
-      <p>
-        Press <kbd>1</kbd>-<kbd>0</kbd> to select a sign.<br>
-        Hold the sign in front of camera.<br>
-        Press <kbd>S</kbd> or <kbd>Space</kbd> to save a sample.<br>
-        Aim for 50+ samples per sign.<br>
-      </p>
+    <div class="right-panel">
+      <div class="sign-display" id="signDisplay">
+        <div class="sign-svg-wrap" id="signSvgWrap"></div>
+        <div class="sign-info">
+          <div class="label-row"><span class="big-label" id="bigLabel">A</span><span class="emoji" id="bigEmoji"></span></div>
+          <div id="howToText" class="how-to"></div>
+          <div id="descText" class="desc"></div>
+          <span class="key-hint" id="keyHint">Key: 1</span>
+        </div>
+      </div>
+      <div class="auto-save-section">
+        <label><input type="checkbox" id="autoToggle"> Auto-save</label>
+        <div class="rate-wrap">
+          <span>Rate:</span>
+          <input type="range" id="autoRate" min="200" max="2000" value="600" step="100">
+          <span id="autoRateLabel">600ms</span>
+        </div>
+        <span class="auto-badge off" id="autoBadge">OFF</span>
+      </div>
+      <div class="signs-grid">
+        <div class="grid-label">Signs (27)</div>
+        <div class="signs-grid-inner" id="signsGrid"></div>
+      </div>
+      <div class="bottom-bar">
+        <button class="btn btn-ghost btn-sm file-label">Load CSV<input type="file" id="csvInput" accept=".csv"></button>
+        <button class="btn btn-danger btn-sm" id="clearAllBtn" disabled>Clear All</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" id="downloadBtn" disabled>Download CSV (0)</button>
+      </div>
     </div>
-    <button class="btn btn-download" id="downloadBtn" disabled>Download CSV (0 samples)</button>
   </div>
 </div>
 
@@ -75,31 +182,120 @@
 const VISION_VERSION = "0.10.18";
 const WASM_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}/wasm`;
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task";
-
-const LABELS = ["A","B","C","D","I","L","O","V","W","Y"];
-const KEY_MAP = {"1":"A","2":"B","3":"C","4":"D","5":"I","6":"L","7":"O","8":"V","9":"W","0":"Y"};
 const LANDMARK_COUNT = 21;
+const TARGET = 50;
 const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+const SIGNS = [
+  { label:"A", key:"1", emoji:"\u270A", howTo:"Make a closed fist. Rest your thumb against the side of your index finger, not across the front. Keep all four fingers curled tightly into your palm.", desc:"Closed fist, thumb on the side" },
+  { label:"B", key:"2", emoji:"\uD83D\uDD90", howTo:"Hold four fingers straight up and pressed together. Fold your thumb across the front of your palm. Keep all fingers tight and flat.", desc:"Four fingers up together, thumb folded" },
+  { label:"C", key:"3", emoji:"\uD83E\uDD0F", howTo:"Curve all four fingers and your thumb to form a C shape. Imagine you are gently holding a small ball.", desc:"Curved hand, like holding a ball" },
+  { label:"D", key:"4", emoji:"\u261D\uFE0F", howTo:"Point your index finger straight up. Touch the tips of your middle, ring, and pinky fingers to your thumb.", desc:"Index finger up, others curled" },
+  { label:"E", key:"5", emoji:"\uD83E\uDED3", howTo:"Curl all four fingers down tightly so the tips rest on top of your thumb, which is tucked across the palm.", desc:"Fingers curled tightly over thumb" },
+  { label:"F", key:"6", emoji:"\uD83E\uDD0C", howTo:"Extend middle, ring, and pinky fingers up. Touch index finger tip to thumb tip to form a circle (OK gesture with 3 fingers up).", desc:"Three fingers up, OK circle" },
+  { label:"G", key:"7", emoji:"\uD83D\uDC4A", howTo:"Make a fist, extend index finger and thumb sideways, slightly apart as if pinching something.", desc:"Index and thumb point sideways" },
+  { label:"H", key:"8", emoji:"\uD83E\uDD1F", howTo:"Extend index and middle fingers sideways together. Tuck ring, pinky, and thumb into palm.", desc:"Index and middle point sideways" },
+  { label:"I", key:"9", emoji:"\uD83D\uDC4C", howTo:"Extend only your pinky finger straight up. Keep other fingers closed tightly. Thumb tucked.", desc:"Pinky finger up, others closed" },
+  { label:"J", key:"0", emoji:"\uD83D\uDC4C", howTo:"Extend pinky up, then trace a J shape in the air by sweeping down and curving inward. Keep other fingers closed.", desc:"Pinky traces a J in the air" },
+  { label:"K", key:"q", emoji:"\u270C\uFE0F", howTo:"Extend index and middle fingers upward in a V. Place thumb between them. Ring and pinky fold into palm.", desc:"V shape with thumb between" },
+  { label:"L", key:"w", emoji:"\uD83D\uDC46", howTo:"Extend index finger up and thumb out to the side at 90 degrees, forming an L. Curl other fingers.", desc:"Thumb and index form L shape" },
+  { label:"M", key:"e", emoji:"\u270A", howTo:"Fold index, middle, and ring fingers down over your thumb. Thumb peeks out between ring and pinky.", desc:"Three fingers folded over thumb" },
+  { label:"N", key:"r", emoji:"\u270A", howTo:"Fold index and middle fingers down over your thumb. Thumb peeks out between middle and ring fingers.", desc:"Two fingers folded over thumb" },
+  { label:"O", key:"t", emoji:"\uD83E\uDD0C", howTo:"Touch all four fingertips to your thumb tip, forming a round O shape.", desc:"Fingertips touch thumb, forming O" },
+  { label:"P", key:"y", emoji:"\uD83D\uDC47", howTo:"Like K but pointing downward. Index and middle fingers extend downward in inverted V. Thumb between them.", desc:"Like K but pointing down" },
+  { label:"Q", key:"u", emoji:"\uD83E\uDD0F", howTo:"Point index finger and thumb downward, slightly apart as if pinching. Tuck other three fingers.", desc:"Index and thumb pinch downward" },
+  { label:"R", key:"i", emoji:"\uD83E\uDD1E", howTo:"Extend index and middle fingers upward, then cross middle over index. Tuck ring, pinky, and thumb.", desc:"Index and middle fingers crossed" },
+  { label:"S", key:"o", emoji:"\u270A", howTo:"Make a tight fist. Wrap thumb across the front of curled fingers (not inside). Fingers pressed tight.", desc:"Closed fist, thumb over fingers" },
+  { label:"T", key:"p", emoji:"\u270A", howTo:"Make a fist, tuck thumb under index finger so it peeks out between index and middle fingers.", desc:"Fist with thumb under index" },
+  { label:"U", key:"a", emoji:"\u270C\uFE0F", howTo:"Extend index and middle fingers straight up, pressed together tightly. Ring, pinky, and thumb folded.", desc:"Two fingers up together" },
+  { label:"V", key:"s", emoji:"\u270C\uFE0F", howTo:"Extend index and middle fingers upward and spread apart to form a V. Ring, pinky, and thumb folded.", desc:"Peace sign, fingers spread" },
+  { label:"W", key:"d", emoji:"\uD83E\uDEF6", howTo:"Extend index, middle, and ring fingers upward, spread apart. Hold pinky down using thumb.", desc:"Three fingers spread apart" },
+  { label:"X", key:"f", emoji:"\u261D\uFE0F", howTo:"Extend index finger upward, then curl it into a hook shape. Other fingers closed into palm.", desc:"Index finger hooked" },
+  { label:"Y", key:"g", emoji:"\uD83D\uDC4C", howTo:"Extend thumb and pinky outward. Keep index, middle, and ring fingers curled tightly into palm.", desc:"Thumb and pinky out (shaka)" },
+  { label:"Z", key:"h", emoji:"\uD83D\uDC47", howTo:"Extend index finger and trace a Z shape in the air: right, diagonal down-left, right again.", desc:"Index traces Z in the air" },
+  { label:"SPACE", key:"b", emoji:"\uD83D\uDD90\uFE0F", howTo:"Open hand completely with all five fingers spread apart. Hold palm flat facing the camera.", desc:"Open flat palm, fingers spread" },
+];
+
+const KEY_MAP = {};
+SIGNS.forEach(s => KEY_MAP[s.key] = s.label);
+const SAVE_KEYS = new Set([" ", "s", "S"]);
+
+const svgData = {
+  A:`<svg viewBox="0 0 100 100"><path d="M50 15 C35 15 25 30 25 50 C25 70 35 85 50 85 C65 85 75 70 75 50 C75 30 65 15 50 15Z" fill="none" stroke="#2ec4b6" stroke-width="2.5"/><path d="M35 50 L50 35 L65 50" fill="none" stroke="#8e7cff" stroke-width="2" stroke-linecap="round"/><line x1="50" y1="35" x2="50" y2="70" stroke="#8e7cff" stroke-width="2" stroke-linecap="round"/><circle cx="50" cy="35" r="4" fill="#8e7cff"/><circle cx="35" cy="50" r="3" fill="#2ec4b6"/><circle cx="65" cy="50" r="3" fill="#2ec4b6"/><circle cx="50" cy="70" r="3" fill="#2ec4b6"/></svg>`,
+  B:`<svg viewBox="0 0 100 100"><line x1="35" y1="80" x2="35" y2="25" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="43" y1="80" x2="43" y2="20" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="51" y1="80" x2="51" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="59" y1="80" x2="59" y2="22" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><path d="M59 55 Q68 50 62 40" fill="none" stroke="#8e7cff" stroke-width="2" stroke-linecap="round"/><circle cx="35" cy="25" r="3" fill="#8e7cff"/><circle cx="43" cy="20" r="3" fill="#8e7cff"/><circle cx="51" cy="18" r="3" fill="#8e7cff"/><circle cx="59" cy="22" r="3" fill="#8e7cff"/><circle cx="62" cy="40" r="3" fill="#8e7cff"/></svg>`,
+  C:`<svg viewBox="0 0 100 100"><path d="M65 25 C80 35 80 65 65 75 C50 85 30 80 25 65" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="65" cy="25" r="3" fill="#8e7cff"/><circle cx="80" cy="35" r="3" fill="#2ec4b6"/><circle cx="80" cy="65" r="3" fill="#2ec4b6"/><circle cx="65" cy="75" r="3" fill="#8e7cff"/><circle cx="25" cy="65" r="3" fill="#8e7cff"/></svg>`,
+  D:`<svg viewBox="0 0 100 100"><line x1="50" y1="80" x2="50" y2="15" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><path d="M50 45 Q35 40 35 50 Q35 60 50 55" fill="none" stroke="#8e7cff" stroke-width="2" stroke-linecap="round"/><circle cx="50" cy="15" r="4" fill="#8e7cff"/><circle cx="35" cy="50" r="3" fill="#2ec4b6"/></svg>`,
+  E:`<svg viewBox="0 0 100 100"><path d="M30 40 Q40 25 50 30 Q60 25 70 40" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><path d="M30 40 L30 55 Q30 65 40 65 L60 65 Q70 65 70 55 L70 40" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="30" y1="55" x2="70" y2="55" stroke="#8e7cff" stroke-width="1.5"/><circle cx="40" cy="28" r="3" fill="#8e7cff"/><circle cx="50" cy="30" r="3" fill="#8e7cff"/><circle cx="60" cy="28" r="3" fill="#8e7cff"/><circle cx="30" cy="40" r="3" fill="#2ec4b6"/><circle cx="70" cy="40" r="3" fill="#2ec4b6"/></svg>`,
+  F:`<svg viewBox="0 0 100 100"><circle cx="42" cy="50" r="8" fill="none" stroke="#8e7cff" stroke-width="2"/><line x1="50" y1="50" x2="50" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="58" y1="52" x2="58" y2="15" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="66" y1="55" x2="66" y2="20" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="42" r="3" fill="#8e7cff"/><circle cx="50" cy="18" r="3" fill="#8e7cff"/><circle cx="58" cy="15" r="3" fill="#8e7cff"/><circle cx="66" cy="20" r="3" fill="#8e7cff"/></svg>`,
+  G:`<svg viewBox="0 0 100 100"><line x1="25" y1="50" x2="70" y2="50" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="25" y1="50" x2="15" y2="42" stroke="#8e7cff" stroke-width="2" stroke-linecap="round"/><path d="M70 50 Q75 50 75 56 Q75 62 70 62 L50 62" fill="none" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/><circle cx="70" cy="50" r="3" fill="#8e7cff"/><circle cx="15" cy="42" r="3" fill="#8e7cff"/></svg>`,
+  H:`<svg viewBox="0 0 100 100"><line x1="25" y1="50" x2="75" y2="50" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="25" y1="42" x2="75" y2="42" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="25" cy="50" r="3" fill="#8e7cff"/><circle cx="75" cy="50" r="3" fill="#8e7cff"/><circle cx="25" cy="42" r="3" fill="#8e7cff"/><circle cx="75" cy="42" r="3" fill="#8e7cff"/><path d="M30 60 Q30 72 40 72 L60 72 Q70 72 70 60" fill="none" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/></svg>`,
+  I:`<svg viewBox="0 0 100 100"><line x1="50" y1="80" x2="50" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="18" r="4" fill="#8e7cff"/><path d="M35 55 Q35 70 50 70 Q65 70 65 55" fill="none" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/></svg>`,
+  J:`<svg viewBox="0 0 100 100"><path d="M50 18 L50 55 Q50 80 35 80 Q25 80 25 70" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="18" r="4" fill="#8e7cff"/><circle cx="25" cy="70" r="3" fill="#8e7cff"/></svg>`,
+  K:`<svg viewBox="0 0 100 100"><line x1="42" y1="80" x2="42" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="42" y1="50" x2="70" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="42" y1="50" x2="70" y2="80" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="18" r="3" fill="#8e7cff"/><circle cx="70" cy="18" r="3" fill="#8e7cff"/><circle cx="70" cy="80" r="3" fill="#8e7cff"/><circle cx="42" cy="50" r="3" fill="#2ec4b6"/></svg>`,
+  L:`<svg viewBox="0 0 100 100"><line x1="50" y1="18" x2="50" y2="65" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="50" y1="65" x2="80" y2="65" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="18" r="4" fill="#8e7cff"/><circle cx="80" cy="65" r="4" fill="#8e7cff"/></svg>`,
+  M:`<svg viewBox="0 0 100 100"><path d="M30 45 L30 65 Q30 75 40 75 L55 75 Q60 75 60 68 L60 45" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="60" y1="45" x2="68" y2="65" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/><circle cx="30" cy="45" r="3" fill="#8e7cff"/><circle cx="42" cy="45" r="3" fill="#8e7cff"/><circle cx="54" cy="45" r="3" fill="#8e7cff"/><circle cx="68" cy="65" r="3" fill="#8e7cff"/></svg>`,
+  N:`<svg viewBox="0 0 100 100"><path d="M35 45 L35 65 Q35 75 45 75 L60 75 Q65 75 65 68 L65 45" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="65" y1="45" x2="72" y2="65" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/><circle cx="35" cy="45" r="3" fill="#8e7cff"/><circle cx="50" cy="45" r="3" fill="#8e7cff"/><circle cx="72" cy="65" r="3" fill="#8e7cff"/></svg>`,
+  O:`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="22" ry="25" fill="none" stroke="#2ec4b6" stroke-width="2.5"/><circle cx="50" cy="25" r="3" fill="#8e7cff"/><circle cx="58" cy="30" r="3" fill="#8e7cff"/><circle cx="62" cy="42" r="3" fill="#8e7cff"/><circle cx="38" cy="30" r="3" fill="#8e7cff"/><circle cx="42" cy="42" r="3" fill="#8e7cff"/></svg>`,
+  P:`<svg viewBox="0 0 100 100"><line x1="42" y1="18" x2="42" y2="50" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="42" y1="50" x2="70" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="42" y1="50" x2="70" y2="80" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="18" r="3" fill="#8e7cff"/><circle cx="70" cy="18" r="3" fill="#8e7cff"/><circle cx="70" cy="80" r="3" fill="#8e7cff"/></svg>`,
+  Q:`<svg viewBox="0 0 100 100"><line x1="50" y1="18" x2="50" y2="65" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="50" y1="65" x2="50" y2="82" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="50" y1="45" x2="65" y2="30" stroke="#8e7cff" stroke-width="2" stroke-linecap="round"/><circle cx="50" cy="18" r="3" fill="#8e7cff"/><circle cx="65" cy="30" r="3" fill="#8e7cff"/><circle cx="50" cy="82" r="3" fill="#8e7cff"/></svg>`,
+  R:`<svg viewBox="0 0 100 100"><line x1="45" y1="18" x2="55" y2="50" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="55" y1="18" x2="45" y2="50" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="45" cy="18" r="3" fill="#8e7cff"/><circle cx="55" cy="18" r="3" fill="#8e7cff"/><path d="M35 55 Q35 70 50 70 Q65 70 65 55" fill="none" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/></svg>`,
+  S:`<svg viewBox="0 0 100 100"><rect x="32" y="30" width="36" height="40" rx="8" fill="none" stroke="#2ec4b6" stroke-width="2.5"/><line x1="32" y1="45" x2="68" y2="45" stroke="#8e7cff" stroke-width="2"/><circle cx="32" cy="45" r="3" fill="#8e7cff"/><circle cx="68" cy="45" r="3" fill="#8e7cff"/><circle cx="38" cy="30" r="3" fill="#2ec4b6"/><circle cx="50" cy="28" r="3" fill="#2ec4b6"/><circle cx="62" cy="30" r="3" fill="#2ec4b6"/></svg>`,
+  T:`<svg viewBox="0 0 100 100"><rect x="35" y="30" width="30" height="40" rx="8" fill="none" stroke="#2ec4b6" stroke-width="2.5"/><line x1="43" y1="30" x2="43" y2="55" stroke="#8e7cff" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="55" r="3" fill="#8e7cff"/><circle cx="40" cy="30" r="3" fill="#2ec4b6"/><circle cx="50" cy="28" r="3" fill="#2ec4b6"/><circle cx="60" cy="30" r="3" fill="#2ec4b6"/></svg>`,
+  U:`<svg viewBox="0 0 100 100"><line x1="42" y1="80" x2="42" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="58" y1="80" x2="58" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="18" r="3" fill="#8e7cff"/><circle cx="58" cy="18" r="3" fill="#8e7cff"/><path d="M32 55 Q32 70 50 70 Q68 70 68 55" fill="none" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/></svg>`,
+  V:`<svg viewBox="0 0 100 100"><line x1="40" y1="80" x2="35" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="60" y1="80" x2="65" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="35" cy="18" r="4" fill="#8e7cff"/><circle cx="65" cy="18" r="4" fill="#8e7cff"/><path d="M30 55 Q30 70 50 70 Q70 70 70 55" fill="none" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/></svg>`,
+  W:`<svg viewBox="0 0 100 100"><line x1="30" y1="80" x2="30" y2="22" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="45" y1="80" x2="45" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="60" y1="80" x2="60" y2="22" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="30" cy="22" r="3" fill="#8e7cff"/><circle cx="45" cy="18" r="3" fill="#8e7cff"/><circle cx="60" cy="22" r="3" fill="#8e7cff"/></svg>`,
+  X:`<svg viewBox="0 0 100 100"><path d="M50 18 L50 45 Q50 55 42 60 Q35 65 38 72" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="18" r="4" fill="#8e7cff"/><circle cx="38" cy="72" r="3" fill="#8e7cff"/><path d="M35 55 Q35 70 50 70 Q65 70 65 55" fill="none" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/></svg>`,
+  Y:`<svg viewBox="0 0 100 100"><line x1="50" y1="50" x2="20" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="50" y1="50" x2="80" y2="18" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><line x1="50" y1="50" x2="50" y2="78" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="18" r="4" fill="#8e7cff"/><circle cx="80" cy="18" r="4" fill="#8e7cff"/><circle cx="50" cy="78" r="3" fill="#2ec4b6"/></svg>`,
+  Z:`<svg viewBox="0 0 100 100"><path d="M30 25 L70 25 L30 75 L70 75" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="25" r="3" fill="#8e7cff"/><circle cx="70" cy="75" r="3" fill="#8e7cff"/></svg>`,
+  SPACE:`<svg viewBox="0 0 100 100"><line x1="30" y1="80" x2="25" y2="22" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/><line x1="42" y1="80" x2="38" y2="15" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/><line x1="50" y1="80" x2="50" y2="12" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/><line x1="58" y1="80" x2="62" y2="15" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/><line x1="70" y1="80" x2="75" y2="22" stroke="#2ec4b6" stroke-width="2" stroke-linecap="round"/><circle cx="25" cy="22" r="3" fill="#8e7cff"/><circle cx="38" cy="15" r="3" fill="#8e7cff"/><circle cx="50" cy="12" r="3" fill="#8e7cff"/><circle cx="62" cy="15" r="3" fill="#8e7cff"/><circle cx="75" cy="22" r="3" fill="#8e7cff"/></svg>`,
+};
 
 let handLandmarker = null;
 let currentLabel = "A";
 let allSamples = [];
 let counts = {};
-LABELS.forEach(l => counts[l] = 0);
+let handDetected = false;
+let lastLandmarks = null;
+let autoSaveOn = false;
+let autoSaveTimer = null;
+let sessionCount = 0;
+SIGNS.forEach(s => counts[s.label] = 0);
 
-const video = document.getElementById("video");
-const overlay = document.getElementById("overlay");
+const $ = id => document.getElementById(id);
+const video = $("video");
+const overlay = $("overlay");
 const ctx = overlay.getContext("2d");
-const loadingEl = document.getElementById("loading");
-const appEl = document.getElementById("app");
-const currentLabelEl = document.getElementById("currentLabel");
-const handStatusEl = document.getElementById("handStatus");
-const countsPanel = document.getElementById("countsPanel");
-const downloadBtn = document.getElementById("downloadBtn");
+const loadScreen = $("loading-screen");
+const loadStatus = $("load-status");
+const appEl = $("app");
+const handBadge = $("handBadge");
+const handText = $("handText");
+const saveBtn = $("saveBtn");
+const bigLabel = $("bigLabel");
+const bigEmoji = $("bigEmoji");
+const howToText = $("howToText");
+const descText = $("descText");
+const keyHint = $("keyHint");
+const signSvgWrap = $("signSvgWrap");
+const signsGrid = $("signsGrid");
+const downloadBtn = $("downloadBtn");
+const clearAllBtn = $("clearAllBtn");
+const autoToggle = $("autoToggle");
+const autoRate = $("autoRate");
+const autoRateLabel = $("autoRateLabel");
+const autoBadge = $("autoBadge");
+const csvInput = $("csvInput");
+const statSession = $("statSession");
+const statTotal = $("statTotal");
 
-function setStatus(msg, type) {
-  handStatusEl.textContent = msg;
-  handStatusEl.className = "hand-status " + (type === "ok" ? "hand-detected" : "hand-lost");
+function showToast(type) {
+  const existing = document.querySelector(".toast");
+  if (existing) existing.remove();
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  el.textContent = type === "saved" ? `Saved ${currentLabel} (${counts[currentLabel]})` : "No hand detected";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
 }
 
 function normalizeLandmarks(landmarks) {
@@ -122,25 +318,64 @@ function normalizeLandmarks(landmarks) {
   return result;
 }
 
-function renderCounts() {
-  let html = '<h3>Samples per Sign</h3>';
-  for (let i = 0; i < LABELS.length; i++) {
-    const l = LABELS[i];
-    const c = counts[l];
-    const pct = Math.min(c / 50 * 100, 100);
-    const color = c >= 50 ? "#2ec4b6" : c >= 20 ? "#f0a500" : "#ff6b6b";
-    const active = l === currentLabel ? "active" : "";
-    html += `<div class="count-row ${active}">
-      <span class="label-key">${i < 9 ? i+1 : 0}</span>
-      <span class="label-name">${l}</span>
-      <div class="label-bar"><div class="label-fill" style="width:${pct}%;background:${color}"></div></div>
-      <span class="label-count" style="color:${color}">${c}</span>
+function saveSample() {
+  if (!handDetected || !lastLandmarks) {
+    showToast("nohand");
+    return;
+  }
+  const raw = [];
+  for (const lm of lastLandmarks) {
+    raw.push(lm.x, lm.y, lm.z);
+  }
+  const normalized = normalizeLandmarks(raw);
+  allSamples.push({ landmarks: normalized, label: currentLabel });
+  counts[currentLabel] = (counts[currentLabel] || 0) + 1;
+  sessionCount++;
+  renderGrid();
+  updateStats();
+  signSvgWrap.classList.remove("flash-ring");
+  void signSvgWrap.offsetWidth;
+  signSvgWrap.classList.add("flash-ring");
+  showToast("saved");
+}
+
+function updateStats() {
+  const total = allSamples.length;
+  statSession.textContent = sessionCount;
+  statTotal.textContent = total;
+  downloadBtn.disabled = total === 0;
+  downloadBtn.textContent = `Download CSV (${total})`;
+  clearAllBtn.disabled = total === 0;
+}
+
+function renderGrid() {
+  let html = "";
+  for (const s of SIGNS) {
+    const c = counts[s.label] || 0;
+    const pct = Math.min(c / TARGET * 100, 100);
+    const color = c >= TARGET ? "#4ade80" : c >= 20 ? "#f0a500" : "#ff6b6b";
+    const sel = s.label === currentLabel ? "selected" : "";
+    html += `<div class="sign-card ${sel}" data-label="${s.label}">
+      <span class="sc-key">${s.key}</span>
+      <span class="sc-label">${s.label === "SPACE" ? "SP" : s.label}</span>
+      <span class="sc-count" style="color:${color}">${c}/${TARGET}</span>
+      <div class="sc-bar"><div class="sc-fill" style="width:${pct}%;background:${color}"></div></div>
+      <button class="sc-clear ${c > 0 ? 'has-data' : ''}" data-clr="${s.label}" title="Clear">&times;</button>
     </div>`;
   }
-  countsPanel.innerHTML = html;
-  const total = allSamples.length;
-  downloadBtn.disabled = total === 0;
-  downloadBtn.textContent = `Download CSV (${total} samples)`;
+  signsGrid.innerHTML = html;
+}
+
+function selectLabel(label) {
+  currentLabel = label;
+  const sign = SIGNS.find(s => s.label === label);
+  bigLabel.textContent = label;
+  bigEmoji.textContent = sign ? sign.emoji : "";
+  howToText.textContent = sign ? sign.howTo : "";
+  descText.textContent = sign ? sign.desc : "";
+  keyHint.textContent = `Key: ${sign ? sign.key : "?"}`;
+  signSvgWrap.innerHTML = svgData[label] || "";
+  renderGrid();
 }
 
 function drawLandmarks(landmarks) {
@@ -148,13 +383,21 @@ function drawLandmarks(landmarks) {
   const h = overlay.height;
   ctx.clearRect(0, 0, w, h);
   if (!landmarks || landmarks.length === 0) {
-    setStatus("No hand detected", "none");
+    handDetected = false;
+    handBadge.className = "hand-badge none";
+    handText.textContent = "No hand";
+    $("videoWrap").classList.remove("hand-active");
+    saveBtn.disabled = true;
     return;
   }
-  setStatus("Hand detected", "ok");
+  handDetected = true;
+  handBadge.className = "hand-badge ok";
+  handText.textContent = "Hand detected";
+  $("videoWrap").classList.add("hand-active");
+  saveBtn.disabled = false;
 
-  ctx.strokeStyle = "#2ec4b6";
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(46,196,182,0.6)";
+  ctx.lineWidth = 2;
   ctx.lineCap = "round";
   for (const [s, e] of HAND_CONNECTIONS) {
     const a = landmarks[s], b = landmarks[e];
@@ -167,20 +410,18 @@ function drawLandmarks(landmarks) {
     const lm = landmarks[i];
     const isTip = [4,8,12,16,20].includes(i);
     ctx.beginPath();
-    ctx.arc(lm.x * w, lm.y * h, isTip ? 6 : 3, 0, Math.PI * 2);
+    ctx.arc(lm.x * w, lm.y * h, isTip ? 5 : 2.5, 0, Math.PI * 2);
     ctx.fillStyle = isTip ? "#8e7cff" : "#2ec4b6";
     ctx.fill();
     if (isTip) {
       ctx.beginPath();
-      ctx.arc(lm.x * w, lm.y * h, 10, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(142,124,255,0.35)";
-      ctx.lineWidth = 2;
+      ctx.arc(lm.x * w, lm.y * h, 9, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(142,124,255,0.3)";
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
   }
 }
-
-let lastLandmarks = null;
 
 function processFrame() {
   if (!video || video.readyState < 2 || !handLandmarker) {
@@ -189,44 +430,69 @@ function processFrame() {
   }
   try {
     const results = handLandmarker.detectForVideo(video, performance.now());
-    const landmarks = results.landmarks && results.landmarks.length > 0 ? results.landmarks[0] : null;
-    lastLandmarks = landmarks;
-    drawLandmarks(landmarks);
+    lastLandmarks = results.landmarks && results.landmarks.length > 0 ? results.landmarks[0] : null;
+    drawLandmarks(lastLandmarks);
   } catch (e) {
     console.warn("detectForVideo error:", e);
   }
   requestAnimationFrame(processFrame);
 }
 
+function startAutoSave() {
+  if (autoSaveTimer) return;
+  const interval = parseInt(autoRate.value, 10);
+  autoSaveTimer = setInterval(() => {
+    if (handDetected) saveSample();
+  }, interval);
+}
+
+function stopAutoSave() {
+  if (autoSaveTimer) { clearInterval(autoSaveTimer); autoSaveTimer = null; }
+}
+
+autoToggle.addEventListener("change", () => {
+  autoSaveOn = autoToggle.checked;
+  autoBadge.textContent = autoSaveOn ? "ON" : "OFF";
+  autoBadge.className = `auto-badge ${autoSaveOn ? "on" : "off"}`;
+  if (autoSaveOn) startAutoSave();
+  else stopAutoSave();
+});
+
+autoRate.addEventListener("input", () => {
+  autoRateLabel.textContent = `${autoRate.value}ms`;
+  if (autoSaveOn) { stopAutoSave(); startAutoSave(); }
+});
+
 document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
   const key = e.key;
   if (key in KEY_MAP) {
-    currentLabel = KEY_MAP[key];
-    currentLabelEl.textContent = currentLabel;
-    renderCounts();
+    selectLabel(KEY_MAP[key]);
     return;
   }
-  if (key === "s" || key === "S" || key === " ") {
+  if (SAVE_KEYS.has(key)) {
     e.preventDefault();
-    if (!lastLandmarks) {
-      setStatus("No hand detected - sample NOT saved", "none");
-      return;
-    }
-    const raw = [];
-    for (const lm of lastLandmarks) {
-      raw.push(lm.x, lm.y, lm.z);
-    }
-    const normalized = normalizeLandmarks(raw);
-    allSamples.push({ landmarks: normalized, label: currentLabel });
-    counts[currentLabel] = (counts[currentLabel] || 0) + 1;
-    renderCounts();
-
-    currentLabelEl.classList.remove("flash");
-    void currentLabelEl.offsetWidth;
-    currentLabelEl.classList.add("flash");
-    return;
+    saveSample();
   }
 });
+
+signsGrid.addEventListener("click", (e) => {
+  const clearBtn = e.target.closest(".sc-clear");
+  if (clearBtn) {
+    e.stopPropagation();
+    const label = clearBtn.dataset.clr;
+    const removed = counts[label] || 0;
+    allSamples = allSamples.filter(s => s.label !== label);
+    counts[label] = 0;
+    updateStats();
+    renderGrid();
+    return;
+  }
+  const card = e.target.closest(".sign-card");
+  if (card) selectLabel(card.dataset.label);
+});
+
+saveBtn.addEventListener("click", saveSample);
 
 downloadBtn.addEventListener("click", () => {
   if (allSamples.length === 0) return;
@@ -243,50 +509,78 @@ downloadBtn.addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
+clearAllBtn.addEventListener("click", () => {
+  if (!confirm("Clear all collected samples?")) return;
+  allSamples = [];
+  SIGNS.forEach(s => counts[s.label] = 0);
+  sessionCount = 0;
+  updateStats();
+  renderGrid();
+});
+
+csvInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const text = ev.target.result;
+    const lines = text.trim().split("\n");
+    let loaded = 0;
+    for (const line of lines) {
+      const parts = line.trim().split(",");
+      if (parts.length < 64) continue;
+      const label = parts[parts.length - 1];
+      const nums = parts.slice(0, 63).map(Number);
+      if (nums.some(isNaN)) continue;
+      if (!counts.hasOwnProperty(label)) counts[label] = 0;
+      allSamples.push({ landmarks: nums, label });
+      counts[label]++;
+      loaded++;
+    }
+    updateStats();
+    renderGrid();
+    alert(`Loaded ${loaded} samples from CSV.`);
+  };
+  reader.readAsText(file);
+  csvInput.value = "";
+});
+
 async function init() {
   try {
-    loadingEl.textContent = "Requesting camera access...";
+    loadStatus.textContent = "Requesting camera access...";
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { width: 640, height: 480, facingMode: "user" }
     });
     video.srcObject = stream;
     await video.play();
-
     overlay.width = video.videoWidth || 640;
     overlay.height = video.videoHeight || 480;
 
-    loadingEl.textContent = "Loading hand tracking model (first time downloads ~5MB)...";
-
+    loadStatus.textContent = "Loading hand tracking model (~5MB first time)...";
     const { HandLandmarker, FilesetResolver } = await import(
       `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}/vision_bundle.mjs`
     );
-
     const vision = await FilesetResolver.forVisionTasks(WASM_CDN);
-    console.log("WASM loaded, creating hand landmarker...");
-
     handLandmarker = await HandLandmarker.createFromOptions(vision, {
-      baseOptions: {
-        modelAssetPath: MODEL_URL,
-        delegate: "GPU",
-      },
-      runningMode: "VIDEO",
-      numHands: 1,
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
+      runningMode: "VIDEO", numHands: 1,
       minHandDetectionConfidence: 0.5,
       minHandPresenceConfidence: 0.5,
       minTrackingConfidence: 0.3,
     });
 
-    console.log("Hand landmarker ready!");
-    loadingEl.style.display = "none";
-    appEl.style.display = "flex";
-    renderCounts();
+    loadScreen.style.display = "none";
+    appEl.style.display = "";
+    selectLabel("A");
+    renderGrid();
+    updateStats();
     requestAnimationFrame(processFrame);
   } catch (err) {
     console.error("Init failed:", err);
-    loadingEl.innerHTML = `<div class="error">
-      <p>Failed to initialize: ${err.message}</p>
-      <p style="margin-top:12px;font-size:13px;color:#888">Check the browser console (F12) for details.</p>
-      <p style="margin-top:8px;font-size:13px;color:#888">Make sure your camera is accessible and not in use by another app.</p>
+    loadScreen.innerHTML = `<div class="error-msg">
+      <h2 style="color:var(--coral);margin-bottom:12px">Initialization Failed</h2>
+      <p>${err.message}</p>
+      <p style="margin-top:12px;color:var(--text2);font-size:13px">Check console (F12). Ensure camera is accessible.</p>
     </div>`;
   }
 }

@@ -15,15 +15,33 @@ LABEL_MAP = {
     ord("2"): "B",
     ord("3"): "C",
     ord("4"): "D",
-    ord("5"): "I",
-    ord("6"): "L",
-    ord("7"): "O",
-    ord("8"): "V",
-    ord("9"): "W",
-    ord("0"): "Y",
+    ord("5"): "E",
+    ord("6"): "F",
+    ord("7"): "G",
+    ord("8"): "H",
+    ord("9"): "I",
+    ord("0"): "J",
+    ord("q"): "K",
+    ord("w"): "L",
+    ord("e"): "M",
+    ord("r"): "N",
+    ord("t"): "O",
+    ord("y"): "P",
+    ord("u"): "Q",
+    ord("i"): "R",
+    ord("o"): "S",
+    ord("p"): "T",
+    ord("a"): "U",
+    ord("s"): "V",
+    ord("d"): "W",
+    ord("f"): "X",
+    ord("g"): "Y",
+    ord("h"): "Z",
+    ord("b"): "SPACE",
 }
 
-LABEL_ORDER = ["A", "B", "C", "D", "I", "L", "O", "V", "W", "Y"]
+LABEL_ORDER = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+               "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "SPACE"]
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 CSV_PATH = os.path.join(DATA_DIR, "landmarks.csv")
@@ -100,11 +118,11 @@ def main():
     counts = count_existing()
     total_saved = sum(counts.values())
 
-    print("=" * 50)
+    print("=" * 60)
     print("  SIGN LANGUAGE DATA COLLECTION TOOL")
-    print("=" * 50)
+    print("=" * 60)
     print()
-    print("  Key bindings:")
+    print("  Key bindings (press letter to switch label):")
     for key_code, label in LABEL_MAP.items():
         key_char = chr(key_code)
         print(f"    '{key_char}' -> {label}")
@@ -112,7 +130,7 @@ def main():
     print("  's'  -> Save one sample of current label")
     print("  'q'  -> Quit")
     print()
-    print("=" * 50)
+    print("=" * 60)
     print()
     print("  TIP: Hold each sign at different angles and distances.")
     print("       Aim for 50-100 samples per sign.")
@@ -173,16 +191,21 @@ def main():
             1,
         )
         y_offset += 25
+        col_width = 80
+        max_rows = 10
         for i, label in enumerate(LABEL_ORDER):
             c = counts.get(label, 0)
             color = (0, 255, 0) if c >= 50 else (0, 180, 255) if c >= 20 else (0, 0, 255)
-            prefix = ">> " if label == current_label else "   "
+            prefix = ">>" if label == current_label else "  "
+            col = i // max_rows
+            row = i % max_rows
+            x = 10 + col * col_width
             cv2.putText(
                 frame,
-                f"{prefix}{label}: {c}",
-                (10, y_offset + i * 22),
+                f"{prefix}{label}:{c:3d}",
+                (x, y_offset + row * 20),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.4,
+                0.35,
                 color,
                 1,
             )

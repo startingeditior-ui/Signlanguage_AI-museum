@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export interface Landmark {
   x: number;
   y: number;
@@ -11,10 +13,12 @@ export interface Prediction {
   confidence: number;
 }
 
-export type AppMode = "interpret" | "learn";
+export type AppMode = "interpret" | "learn" | "collect";
 
 export interface SignReference {
   label: string;
   emoji: string;
   description: string;
+  howToSign: string;
+  renderSign: () => ReactNode;
 }

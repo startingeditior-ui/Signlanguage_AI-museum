@@ -1,31 +1,39 @@
 import type { AppMode } from "../types";
+import { useTranslation } from "../utils/i18n";
 
 interface ModeToggleProps {
   mode: AppMode;
-  onToggle: () => void;
+  onModeChange: (mode: AppMode) => void;
 }
 
-export function ModeToggle({ mode, onToggle }: ModeToggleProps) {
+export function ModeToggle({ mode, onModeChange }: ModeToggleProps) {
+  const { t } = useTranslation();
+
+  const modes: { key: AppMode; label: string }[] = [
+    { key: "interpret", label: t.interpret },
+    { key: "learn", label: t.learn },
+    { key: "collect", label: t.collect },
+  ];
+
   return (
-    <button
-      onClick={onToggle}
-      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-plum/10 shadow-warm
-        hover:shadow-warm-lg transition-all duration-200 text-sm font-medium"
-    >
-      <div
-        className={`w-8 h-4 rounded-full relative transition-colors duration-200 ${
-          mode === "interpret" ? "bg-periwinkle" : "bg-teal"
-        }`}
-      >
-        <div
-          className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform duration-200 ${
-            mode === "interpret" ? "translate-x-0.5" : "translate-x-4"
+    <div className="flex items-center gap-1 p-1 rounded-xl bg-white border border-plum/10 shadow-warm">
+      {modes.map((m) => (
+        <button
+          key={m.key}
+          onClick={() => onModeChange(m.key)}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+            mode === m.key
+              ? m.key === "collect"
+                ? "bg-sunflower/20 text-sunflower shadow-sm"
+                : m.key === "learn"
+                ? "bg-teal/15 text-teal shadow-sm"
+                : "bg-periwinkle/15 text-periwinkle shadow-sm"
+              : "text-plum/40 hover:text-plum/60 hover:bg-plum/5"
           }`}
-        />
-      </div>
-      <span className="text-plum/70">
-        {mode === "interpret" ? "Interpret" : "Learn"}
-      </span>
-    </button>
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
   );
 }

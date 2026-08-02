@@ -1,17 +1,23 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { speak, stopSpeaking } from "../utils/speech";
 import { COMMIT_DELAY_MS } from "../utils/constants";
+import { useTranslation } from "../utils/i18n";
 
 interface SentenceBuilderProps {
   currentLabel: string | null;
 }
 
+const RING_RADIUS = 18;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 export function SentenceBuilder({ currentLabel }: SentenceBuilderProps) {
   const [sentence, setSentence] = useState<string[]>([]);
   const [committedLabel, setCommittedLabel] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [signCount, setSignCount] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastLabelRef = useRef<string | null>(null);
+  const { t } = useTranslation();
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -44,6 +50,7 @@ export function SentenceBuilder({ currentLabel }: SentenceBuilderProps) {
         setProgress(1);
         setCommittedLabel(currentLabel);
         setSentence((prev) => [...prev, currentLabel]);
+        setSignCount((c) => c + 1);
         clearTimer();
       }, COMMIT_DELAY_MS);
 
@@ -83,11 +90,13 @@ export function SentenceBuilder({ currentLabel }: SentenceBuilderProps) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [handleSpeak, handleClear, handleBackspace]);
 
+  const dashOffset = RING_CIRCUMFERENCE * (1 - progress);
+
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-semibold text-plum/50 uppercase tracking-wider">
-          Sentence
+          {t.sentence}
         </h3>
         <div className="flex gap-2">
           <button
@@ -95,21 +104,21 @@ export function SentenceBuilder({ currentLabel }: SentenceBuilderProps) {
             disabled={sentence.length === 0}
             className="px-3 py-1 text-xs rounded-xl bg-plum/5 text-plum/60 hover:bg-plum/10 disabled:opacity-30 font-medium transition"
           >
-            Back
+            {t.back}
           </button>
           <button
             onClick={handleClear}
             disabled={sentence.length === 0}
             className="px-3 py-1 text-xs rounded-xl bg-coral/10 text-coral hover:bg-coral/20 disabled:opacity-30 font-medium transition"
           >
-            Clear
+            {t.clear}
           </button>
           <button
             onClick={handleSpeak}
             disabled={sentence.length === 0}
             className="px-3 py-1 text-xs rounded-xl bg-teal/10 text-teal hover:bg-teal/20 disabled:opacity-30 font-medium transition"
           >
-            Speak
+            {t.speak}
           </button>
         </div>
       </div>
@@ -117,7 +126,7 @@ export function SentenceBuilder({ currentLabel }: SentenceBuilderProps) {
       <div className="min-h-[60px] p-4 rounded-2xl bg-white border border-plum/10 shadow-warm flex flex-wrap items-center gap-1.5">
         {sentence.length === 0 && !currentLabel && (
           <span className="text-plum/30 text-sm italic">
-            Perform a sign to start building a sentence...
+            {t.emptyState}
           </span>
         )}
         {sentence.map((letter, i) => (
@@ -129,28 +138,60 @@ export function SentenceBuilder({ currentLabel }: SentenceBuilderProps) {
           </span>
         ))}
         {currentLabel && (
-          <span
-            className={`inline-block px-2 py-1 text-lg font-bold rounded-xl border-2 border-dashed transition-all duration-200 ${
-              committedLabel === currentLabel
-                ? "bg-mint/15 text-mint border-mint"
-                : "bg-plum/5 text-plum/40 border-plum/15"
-            }`}
-            style={{
-              clipPath:
-                progress > 0
-                  ? `inset(0 ${(1 - progress) * 100}% 0 0)`
-                  : undefined,
-            }}
-          >
-            {currentLabel}
+          <span className="relative inline-flex items-center justify-center">
+            <svg
+              className="absolute"
+              width="44"
+              height="44"
+              viewBox="0 0 44 44"
+            >
+              <circle
+                cx="22"
+                cy="22"
+                r={RING_RADIUS}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="text-plum/10"
+              />
+              <circle
+                cx="22"
+                cy="22"
+                r={RING_RADIUS}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                className={`transition-colors duration-200 ${
+                  committedLabel === currentLabel ? "text-mint" : "text-periwinkle"
+                }`}
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={dashOffset}
+                transform="rotate(-90 22 22)"
+              />
+            </svg>
+            <span
+              className={`relative z-10 w-11 h-11 flex items-center justify-center text-lg font-bold rounded-xl ${
+                committedLabel === currentLabel
+                  ? "bg-mint/15 text-mint"
+                  : "bg-plum/5 text-plum/40"
+              }`}
+            >
+              {currentLabel}
+            </span>
           </span>
         )}
       </div>
 
-      <div className="mt-2 flex items-center gap-4 text-xs text-plum/35">
-        <span>Space = Speak</span>
-        <span>Esc = Clear</span>
-        <span>Backspace = Delete last</span>
+      <div className="mt-2 flex items-center justify-between text-xs text-plum/35">
+        <div className="flex items-center gap-4">
+          <span>{t.spaceHint}</span>
+          <span>{t.escHint}</span>
+          <span>{t.backspaceHint}</span>
+        </div>
+        <span>
+          {signCount > 0 && `${signCount} ${t.signsRecognized}`}
+        </span>
       </div>
     </div>
   );

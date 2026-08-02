@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
+import type { Lang } from "../utils/i18n";
+import { LanguageToggle } from "./LanguageToggle";
 
 interface LayoutProps {
   children: ReactNode;
+  lang: Lang;
+  onToggleLang: () => void;
 }
 
-export function Layout({ children }: LayoutProps) {
+export function Layout({ children, lang, onToggleLang }: LayoutProps) {
   return (
     <div className="min-h-screen flex flex-col bg-ivory">
       <header className="bg-white border-b border-plum/10 shadow-warm">
@@ -21,9 +25,12 @@ export function Layout({ children }: LayoutProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-plum/50">
-            <div className="w-2 h-2 rounded-full bg-mint animate-pulse" />
-            <span>Running on-device</span>
+          <div className="flex items-center gap-3">
+            <LanguageToggle lang={lang} onToggle={onToggleLang} />
+            <div className="flex items-center gap-2 text-xs text-plum/50">
+              <div className="w-2 h-2 rounded-full bg-mint animate-pulse" />
+              <span>Running on-device</span>
+            </div>
           </div>
         </div>
       </header>
