@@ -228,6 +228,13 @@ def main():
             json.dump(model_json, f)
         print(f"TF.js model saved to: {MODEL_TFJS_DIR}")
 
+    print("\nGenerating live benchmark statistics for frontend...")
+    try:
+        from evaluate_model import main as evaluate_main
+        evaluate_main()
+    except Exception as eval_err:
+        print(f"Note: Could not run evaluate_model automatically ({eval_err})")
+
     print("\nDone! Copy web/public/model/ files to your deployment.")
 
 

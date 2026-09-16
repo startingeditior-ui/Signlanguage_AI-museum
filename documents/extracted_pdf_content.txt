@@ -1,0 +1,65 @@
+
+=== PAGE 1 ===
+Real-Time Sign Language Interpretation for Service Counters  ★ FLAGSHIP 
+Domain:  Accessibility Tech 
+Upgrade path for:  Sign Language Interpreter 
+“Upgrades the existing sign-language demo into a defined, measurable accessibility workflow for a real service-counter 
+setting.” 
+Problem Statement 
+Deaf and hard-of-hearing visitors often face real friction at service counters (reception desks, help kiosks) where no 
+interpreter is available — the existing sign-language demo shows the core capability but needs a defined scope and a 
+measured performance claim to be deployment-credible. 
+AI Solution Approach 
+Recognise a clearly defined, stated vocabulary or sentence set (not an open-ended claim of full sign-language 
+support). 
+Convert recognised signs to text and speech output for the counter staff. 
+Provide a response channel (text or simple pre-set replies) back to the signing visitor. 
+System Architecture 
+Input: live camera feed of the visitor's hand/body signing 
+Step 1 — Landmark extraction: MediaPipe pose/hand-landmark detection (reused from the existing project) 
+Step 2 — Classification: the existing sequence classifier recognises the sign/word from the defined vocabulary 
+Step 3 — Output generation: recognised signs are converted to text and spoken aloud via text-to-speech 
+Step 4 — Response channel: staff can send a simple pre-set or typed reply, shown as text/visual to the visitor 
+Output: a two-way, counter-facing interaction screen 
+Tech Stack 
+Frontend:  The existing web app UI, extended with a staff-facing reply panel 
+Backend:  The existing TensorFlow.js/MediaPipe pipeline 
+AI / ML:  The already-trained sign classifier (currently 10 signs — expand vocabulary if time allows) 
+Data & Storage:  The existing training dataset; additional labeled samples if expanding the vocabulary 
+Deployment:  Already deployed via the existing hosted URL — extend rather than rebuild 
+Data Requirements 
+Builds directly on the already-collected training data; expanding the vocabulary would need additional labeled landmark 
+samples per new sign, following the same collection process already used. 
+Team Size & Timeline 
+Team Size:  2–3 students (extending existing work) 
+Development Time:  2 weeks 
+Development Roadmap 
+Week 1: define the exact supported vocabulary/scope for the "service counter" framing and measure recognition 
+accuracy on it 
+Week 2: add the staff-facing reply panel and rehearse the two-way interaction flow 
+Live Demo Flow 
+1. Visitor signs a supported word/phrase 
+2. Text and speech output appear for the (simulated) counter staff 
+=== PAGE 2 ===
+3. Staff sends a simple reply, shown to the visitor 
+What Should Be on Screen 
+Camera feed with landmark overlay, a recognised-text/speech output panel, and a staff reply panel. 
+Business Value / Impact 
+Accessibility compliance is a genuine, growing enterprise legal/procurement requirement, especially for government and 
+large-enterprise contracts — a differentiated, socially-conscious angle beyond a pure novelty demo. 
+Likely Tough Questions & Strong Answers 
+Likely Question Strong Answer 
+Does this support full sign language? No, and the booth signage should say so explicitly — it recognises a 
+defined vocabulary, with the measured accuracy stated, rather than 
+claiming unrestricted support. 
+How would this scale to a real service counter? The defined-vocabulary approach is deliberately realistic for high-
+frequency counter interactions (greetings, common requests) rather 
+than attempting general conversation, which is the honest, credible 
+framing. 
+ 
+Project-Specific Risks & Mitigations 
+Risk: overclaiming sign-language coverage undermines credibility with a knowledgeable visitor. Mitigation: state the 
+exact supported vocabulary and its measured accuracy on the booth signage itself. 
+Future Scope 
+A defined-vocabulary interpretation kiosk product for banks, government offices, or hospital reception counters. 
+ 
